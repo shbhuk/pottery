@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glaze library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110f);--ink:light-dark(#1d1a17,#efe9e2);--mute:light-dark(#6b625a,#a99f95);--line:light-dark(#e6e0d9,#302a25);--card:light-dark(#faf8f6,#1d1916);--amber:#b5651d;--cob:light-dark(#1f4fd1,#7d9cff);--chip:light-dark(#f1ece6,#2a2420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#2a1d17;color:#f6efe7;padding:28px 16px 0}
+header .in{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:10px 0 0;max-width:64ch;color:#e2d4c4}
+.figs{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0 18px}
+.figs b{display:block;font:600 30px/1 Fraunces,serif;color:#f0a35a}
+.figs span{font-size:14px;color:#d6c6b4}
+.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 -16px;height:clamp(110px,17vw,200px)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:600px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.strip img:nth-child(n+5){display:none}}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:1240px;margin:0 auto;display:flex;gap:4px;padding:0 12px}
+nav a{padding:14px 12px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;flex:none;min-height:44px}
+nav a.on{color:var(--ink);border-color:var(--amber)}
+</style>
+<header><div class="in">
+<h1>Glaze library</h1>
+<p>Every piece with the glazes, clay and method that went on it. Tap a glaze to see everything it went on.</p>
+<p class="upd" style="font-size:14px;margin:12px 0 0">By <a href="https://shbhuk.github.io" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Shubham Kanodia</a></p>
+<p class="upd" style="font-size:13px;opacity:.75;margin:2px 0 0">Last updated 27 Dec 2026</p>
+<div class="figs" id="figs"></div>
+</div><div class="strip" id="strip"></div></header>
+<nav><div class="in scroll" id="tabs">
+<a href="#pieces">Pieces</a><a href="#glazes">Glazes</a><a href="#notes">Notepad</a>
+</div></nav>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar input,.bar select{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.bar input{flex:1 1 220px}
+.active{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--chip);padding:4px 10px;font-size:14px;cursor:pointer;min-height:32px}
+.chip.x{background:var(--cob);color:#fff}
+.count{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ph{position:relative}
+.ph .sc{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:1;background:#000}
+.ph .sc .sl{flex:0 0 100%;position:relative;scroll-snap-align:start}
+.ph .sc .sl img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.ph .no{position:absolute;left:8px;top:8px;background:#fff;color:#1d1a17;font:600 15px/1 "Instrument Sans",sans-serif;padding:6px 9px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.ph .sc.nt img{object-fit:contain}
+.ph .n{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:999px}
+.ph .pv,.ph .nx{position:absolute;top:50%;translate:0 -50%;width:40px;height:44px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
+.ph .pv{left:0;border-radius:0 8px 8px 0}.ph .nx{right:0;border-radius:8px 0 0 8px}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:19px}
+.meta{font-size:13px;color:var(--mute)}
+.k{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px}
+.k.sure{background:#1b7a3d;color:#fff}.k.likely{background:var(--amber);color:#fff}.k.unsure{background:var(--chip);color:var(--ink)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
+dt{color:var(--mute)}dd{margin:0}
+dl.at{margin-bottom:2px}.nr{color:var(--mute)}
+.why{font-size:13px;color:var(--mute)}
+.q{font-size:14px;border-left:3px solid var(--cob);padding-left:8px}
+.lnk{background:none;border:0;padding:0;color:var(--cob);text-decoration:underline;cursor:pointer;font-size:14px;text-align:left}
+.gl{display:flex;flex-wrap:wrap;gap:6px}
+.rv{border-top:1px solid var(--line);padding-top:10px;margin-top:auto;display:grid;gap:8px}
+.rv .b{display:flex;gap:8px}
+.rv button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer}
+.rv button[aria-pressed=true].ok{background:#1b7a3d;border-color:#1b7a3d;color:#fff}
+.rv button[aria-pressed=true].no{background:#b3261e;border-color:#b3261e;color:#fff}
+.rv textarea{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical}
+.rv .st{font-size:12px;color:var(--mute);min-height:1em}
+.ent{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.ent:first-of-type{border-top:0;padding-top:0}
+.card.no{border-color:#b3261e}.card.ok{border-color:#1b7a3d}
+</style>
+<main>
+<section id="v-pieces">
+<div class="bar"><input id="s1" type="search" placeholder="Search pieces, glazes, or a number like 42" aria-label="Search pieces">
+<select id="o1" aria-label="Sort"><option value="old">Oldest first</option><option value="new">Newest first</option></select>
+<select id="t1" aria-label="Type"><option value="">All types</option></select>
+<select id="c1" aria-label="Clay"><option value="">All clays</option></select></div>
+<div class="active" id="a1"></div>
+<div class="grid" id="g1"></div>
+</section>
+
+<style>
+.gtab{width:100%;border-collapse:collapse;font-size:15px}
+.gtab th,.gtab td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.gtab th{font-size:13px;color:var(--mute);font-weight:600}
+.bars{height:10px;background:var(--amber);border-radius:5px;min-width:4px}
+.gname{font-weight:600}
+.totop{position:fixed;right:16px;bottom:20px;z-index:60;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--amber);color:#fff;font-weight:600;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;display:none}
+.totop.on{display:block}
+.jump{font-size:15px;color:var(--mute);margin:-6px 0 14px}.jump button{background:none;border:0;padding:4px 2px;color:var(--cob);text-decoration:underline;cursor:pointer;font:inherit;min-height:32px}
+.cbsel{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);margin-bottom:12px;flex-wrap:wrap}
+.cbsel select{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;color:var(--ink);min-width:200px}
+.cbpart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.cbpart h3{font-size:18px;margin-bottom:6px}.cbpart p{margin:4px 0;font-size:15px;line-height:1.6}.cbpart b{font-weight:600;margin-right:4px}
+.cbpart button{background:none;border:0;padding:2px 0;color:var(--cob);cursor:pointer;font:inherit;text-decoration:underline}
+.cbpart .m{color:var(--mute)}
+.cbl{display:grid;gap:8px}
+.cb{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.cb .cbk{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600;font-size:16px;color:var(--cob);cursor:pointer;min-height:28px}
+.cb .cbk:disabled{color:var(--ink);cursor:default}
+.cb .cbm{font-size:14px;color:var(--mute)}
+.cb .cbs .npb{margin-left:0;margin-right:6px}
+.cbh2{font-size:15px;color:var(--mute);font-weight:600;margin:14px 0 2px}
+</style>
+<button type="button" class="totop" id="totop" aria-label="Go to the top of the pieces">↑ Top</button>
+<section id="v-glazes" hidden>
+<h2 style="font-size:32px;margin-bottom:6px">Studio glazes</h2>
+<p class="meta" style="font-size:15px;margin:0 0 16px">The glazes your studio stocks, by brand. The number is how many pieces it went on. Tap one to see them.</p>
+<p class="jump">Jump to <button type="button" data-jump="cbh">Combos</button> · <button type="button" data-jump="uh">Usage</button></p>
+<div class="brands" id="sg"></div>
+<h2 style="font-size:26px;margin:32px 0 6px" id="uh">Usage</h2>
+<p class="meta" style="font-size:15px;margin:0 0 10px">Every glaze on your pieces, studio or not.</p>
+<h3 style="font-size:20px;margin-bottom:6px" id="gh"></h3>
+<p class="meta" style="font-size:15px;margin:0 0 16px">How many pieces each glaze went on. Tap a name to filter the pieces.</p>
+<div class="scroll"><table class="gtab" id="gt"><thead><tr><th>Glaze</th><th>Brand</th><th>Code</th><th>Pieces</th><th style="width:30%"></th></tr></thead><tbody></tbody></table></div>
+<h2 style="font-size:26px;margin:32px 0 6px" id="cbh">Combos</h2>
+<p class="meta" style="font-size:15px;margin:0 0 12px">Glazes layered on the same spot, from each piece's glaze text, plus the combinations in your notepad. "A over B" means A went on top. "A + B" means both, with the order not written down. Glazes next to each other, or on different parts, aren't listed. Tap a combo to see its pieces.</p>
+<label class="cbsel">Partners of <select id="cbg"><option value="">All glazes</option></select></label>
+<div id="cbp"></div>
+<div id="cbl" class="cbl"></div>
+</section>
+
+<style>
+.brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.brand{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.brand h3{font-size:18px;margin-bottom:8px}
+.brand ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.brand li{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px}
+.brand li .c{color:var(--mute);font-size:13px;text-align:right}
+.brand li button{background:none;border:0;padding:4px 0;color:var(--cob);cursor:pointer;text-align:left;font-weight:600;min-height:32px}
+.brand li .n{color:var(--mute);font-weight:400}
+.np-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:22px;align-items:end}
+.np-form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.np-form input,.np-form select{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+.np-form .wide{grid-column:span 2}
+@media(max-width:520px){.np-form .wide{grid-column:auto}}
+.np-form button{height:44px;border:0;border-radius:8px;background:var(--amber);color:#fff;font-weight:600;cursor:pointer}
+.np-form button:disabled{opacity:.5;cursor:default}
+.np-group{margin-bottom:22px}
+.np-group h3{font-size:20px;margin-bottom:8px}
+.np-group h3 span{font:400 14px "Instrument Sans",sans-serif;color:var(--mute);margin-left:6px}
+.np-list{display:grid;gap:8px}
+.np-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.np-item .what{font-weight:600}
+.np-item .what span{color:var(--mute);font-weight:400}
+.np-item .note{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true][data-st=tbd]{background:var(--chip);border-color:var(--ink)}
+.seg button[aria-pressed=true][data-st=good]{background:#1b7a3d;border-color:#1b7a3d;color:#fff}
+.seg button[aria-pressed=true][data-st=bad]{background:#b3261e;border-color:#b3261e;color:#fff}
+.seg .del{color:var(--mute)}
+.np-empty{color:var(--mute);font-size:15px}
+.addnp{align-self:flex-start}
+.npb:not(:empty){display:inline-block;margin-left:8px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.npb.tbd{background:var(--chip);color:var(--ink)}.npb.good{background:#1b7a3d;color:#fff}.npb.bad{background:#b3261e;color:#fff}.npb.mixed{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.np-link{font-size:13px;color:var(--mute);margin:-12px 0 14px}
+.np-link button,.np-item .go{background:none;border:0;padding:0 4px;color:var(--cob);text-decoration:underline;cursor:pointer;font:inherit}
+</style>
+<section id="v-notes" hidden>
+<h2 style="font-size:32px;margin-bottom:6px">Notepad</h2>
+<p class="meta" style="font-size:15px;margin:0 0 16px">Clay and glaze combinations to try, or to remember how they turned out.</p>
+<div id="npl"></div>
+</section>
+</main>
+
+<style>
+#lb{position:fixed;inset:0;background:rgba(10,8,6,.92);display:none;z-index:80;align-items:center;justify-content:center;padding:16px}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:calc(100vh - 80px);object-fit:contain}
+#lb button{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:22px;background:#fff;color:#000;font-size:22px;cursor:pointer}
+#lb p{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#ddd;font-size:14px;margin:0}
+#lb #lbl,#lb #lbr{top:50%;translate:0 -50%;width:48px;height:72px;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:34px;line-height:1}
+#lb #lbl{left:6px;right:auto}#lb #lbr{right:6px}
+#lb #lbl[hidden],#lb #lbr[hidden]{display:none}
+#lb img{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+</style>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged image"><button id="lbx" aria-label="Close">×</button><img id="lbi" alt=""><button id="lbl" aria-label="Previous photo">‹</button><button id="lbr" aria-label="Next photo">›</button><p id="lbp"></p></div>
+
+<script src="data.js"></script>
+<script src="notepad.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const R={};let db=null;
+const src=x=>typeof x==="string"?`img/${x}.jpg`:`img/f${x}.jpg`;
+// find the glazes named in a piece's glaze text
+const names=Object.keys(GLAZES).filter(g=>!["Clear","Underglaze","Wax","Copper Wash"].includes(g)).sort((a,b)=>b.length-a.length);
+const keys=[...names.map(n=>[n,n]),...Object.entries(ALIAS)].sort((a,b)=>b[0].length-a[0].length);
+function glazesOf(text){
+  let t=text.replace(/\(([^)]*crossed out[^)]*)\)/gi,"");
+  const out=new Set();
+  t=t.replace(/black (polka-dot )?underglaze|copper wash/gi,"");
+  for(const [k,v] of keys){const re=new RegExp("(^|[^A-Za-z.])"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z])","g");if(re.test(t)){out.add(v);t=t.replace(re,"$1")}}
+  if(/underglaze/i.test(text))out.add("Underglaze");
+  return [...out];
+}
+const tsOf=p=>{if(p.d)return p.d;const x=p.ph.find(v=>typeof v==="number");return x?PHOTO_T[x]||"":""};
+const fmtD=t=>{if(!t)return"";const d=new Date(Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12)));return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})};
+const ownOf=p=>{const i=p.gi&&p.gi!=="N/A"?p.gi:"",o=p.go||"";return i&&o?(i===o?"Inside and outside: "+o:"Inside: "+i+"; Outside: "+o):(i?"Inside: "+i:o)};
+PIECES.forEach((p,i)=>{p.own=ownOf(p);p.i=i;p.ts=tsOf(p);p.clay=p.cl||"";p.gz=glazesOf((p.own||"")+" ; "+(p.how||""))});
+const used={};PIECES.forEach(p=>p.gz.forEach(g=>{used[g]=(used[g]||0)+1}));
+const nph=PIECES.reduce((a,p)=>a+p.ph.length,0);
+const qty=L=>L.reduce((a,p)=>a+(p.qty||1),0);
+$("figs").innerHTML=[[qty(PIECES),"pieces"],[nph,"photos"],[Object.keys(used).length,"glazes named"]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
+$("strip").innerHTML=["m1","m2",193,310,163,201,137,149].map(x=>`<img src="${src(x)}" alt="" loading="lazy">`).join("");
+
+let filt=null; // glaze filter
+let cf=null; // combo filter {key,nos}
+function chips(gz){return gz.map(g=>`<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("")}
+function slides(p){
+  const n=p.ph.length;
+  return `<div class="ph"><div class="sc" tabindex="0" aria-label="Photos of #${p.no} ${esc(p.t)}">${p.ph.map((x,j)=>`<div class="sl"><img src="${src(x)}" alt="#${p.no}.${j+1}: ${esc(p.t)}" loading="lazy" data-z="${src(x)}"><span class="no">#${p.no}.${j+1}</span></div>`).join("")}</div>${n>1?`<button class="pv" aria-label="Previous photo">‹</button><button class="nx" aria-label="Next photo">›</button><span class="n">${n} photos</span>`:""}</div>`;
+}
+const dd=v=>v?`<dd>${esc(v)}</dd>`:`<dd class="nr">Not recorded</dd>`;
+function attrs(p){return `<dl class="at"><dt>Clay</dt>${dd(p.clay)}${p.how?`<dt>Method</dt><dd>${esc(p.how)}</dd>`:""}<dt>Glaze inside</dt>${dd(p.gi)}<dt>Glaze outside</dt>${dd(p.go)}</dl>`}
+function pieceCard(p){
+  return `<article class="card" data-k="pc-${p.ph[0]}">${slides(p)}<div class="body"><h3>${esc(p.t)}</h3><div class="meta">${p.ts?`First photo ${fmtD(p.ts)}`:""}${p.n?" · "+esc(p.n):""}<span class="npb" data-pk="pc-${p.ph[0]}"></span></div>
+  ${attrs(p)}
+  ${p.q?`<div class="q">${esc(p.q)}</div>`:""}
+  <div class="gl">${chips(p.gz)}</div>${review("pc-"+p.ph[0],p.t)}</div></article>`;
+}
+function review(){return ""}
+function activeBar(id,count,word){$(id).innerHTML=`<span class="count">${count} ${word}</span>`+(filt?`<button class="chip x" data-clear>${esc(filt)} ✕</button>`:"")+(cf?`<button class="chip x" data-clear>${esc(cf.key)} ✕</button>`:"")}
+function drawPieces(){
+  const s=$("s1").value.toLowerCase().trim(),num=/^#?\d+$/.test(s)?+s.replace("#",""):0;
+  const c=$("c1").value,ty=$("t1").value;
+  const L=PIECES.filter(p=>(!num||p.no===num)&&(!c||(c==="-"?!p.clay:p.clay===c))&&(!ty||p.ty===ty)&&(!filt||p.gz.includes(filt))&&(!cf||cf.nos.has(p.no))&&(num||!s||(p.t+" "+p.gz.join(" ")+" "+(p.own||"")+" "+p.clay+" "+(p.how||"")).toLowerCase().includes(s)));
+  activeBar("a1",qty(L),"pieces");$("g1").innerHTML=byDate(L,$("o1").value).map(pieceCard).join("");paint($("g1"));paintNP();
+}
+function drawStudio(){
+
+  const brandOf=b=>/^Amaco/.test(b)?"Amaco":/^Mayco/.test(b)?"Mayco":b==="KyMudworks"?"Kentucky Mudworks":/^(not found|unknown)$/.test(b)?"Brand unknown":b;
+  const G={};
+  STUDIO.forEach(g=>{const [b,c]=GLAZES[g]||["unknown",""];const B=brandOf(b);const line=b!==B&&b.startsWith(B)?b.slice(B.length).trim():"";(G[B]=G[B]||[]).push({g,c:[c,line&&`(${line})`].filter(Boolean).join(" ")})});
+  const order=Object.keys(G).sort((a,b)=>a==="Brand unknown"?1:b==="Brand unknown"?-1:G[b].length-G[a].length||a.localeCompare(b));
+  $("sg").innerHTML=order.map(B=>`<div class="brand"><h3>${esc(B)}</h3><ul>${G[B].sort((x,y)=>x.g.localeCompare(y.g)).map(x=>`<li><button data-g="${esc(x.g)}">${esc(x.g)} <span class="n">${used[x.g]||0}</span></button><span class="c">${esc(x.c)}</span></li>`).join("")}</ul></div>`).join("");
+}
+function drawGlazes(){drawStudio();
+  const rows=Object.entries(used).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),max=rows[0][1];
+  const top=rows.filter(r=>!["Underglaze","Clear"].includes(r[0]));$("gh").textContent=`${top[0][0]} and ${top[1][0]} lead, ${top[2][0]} close behind`;
+  $("gt").tBodies[0].innerHTML=rows.map(([g,u])=>{const b=GLAZES[g]||["",""];return `<tr><td><button class="lnk gname" data-g="${esc(g)}">${esc(g)}</button></td><td>${esc(b[0])}</td><td>${esc(b[1])}</td><td>${u}</td><td><div class="bars" style="width:${u/max*100}%"></div></td></tr>`}).join("");
+}
+const views=["pieces","glazes","notes"];
+function route(){
+  let v=location.hash.slice(1);if(!views.includes(v))v="pieces";
+  views.forEach(x=>$("v-"+x).hidden=x!==v);
+  document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.hash==="#"+v));
+}
+function setFilter(g){filt=g;cf=null;drawPieces();if(g&&location.hash.slice(1)!=="pieces")location.hash="pieces";window.scrollTo({top:document.querySelector("nav").offsetTop})}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,img");if(!t)return;
+  if(t.dataset.g)return setFilter(t.dataset.g);
+  if(t.hasAttribute("data-clear"))return setFilter(null);
+  if(t.classList.contains("pv")||t.classList.contains("nx")){const sc=t.parentNode.querySelector(".sc");sc.scrollBy({left:(t.classList.contains("nx")?1:-1)*sc.clientWidth,behavior:"smooth"});return}
+  if(t.dataset.go){location.hash="pieces";$("s1").value=t.dataset.go;filt=null;cf=null;drawPieces();window.scrollTo({top:document.querySelector("nav").offsetTop});return}
+  if(t.dataset.z)return openLB(t);
+  if(t.dataset.jump){$(t.dataset.jump).scrollIntoView({behavior:"smooth"});return}
+  if(t.dataset.cb){const r=CBROWS[t.dataset.cb];if(!r||!r.nos.size)return;filt=null;cf={key:r.key,nos:new Set(r.nos)};$("s1").value="";drawPieces();location.hash="pieces";window.scrollTo({top:document.querySelector("nav").offsetTop});return}
+  if(t.dataset.pg!==undefined){$("cbg").value=t.dataset.pg;drawCombos();$("cbh").scrollIntoView({behavior:"smooth"});return}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeLB();
+  if($("lb").classList.contains("on")){if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();stepLB(e.key==="ArrowRight"?1:-1)}return}
+  const sc=document.activeElement?.classList?.contains("sc")&&document.activeElement;
+  if(sc&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){e.preventDefault();sc.scrollBy({left:(e.key==="ArrowRight"?1:-1)*sc.clientWidth,behavior:"smooth"})}
+});
+const LB={imgs:[],i:0,sc:null};
+function openLB(img){const sc=img.closest(".sc");LB.sc=sc;LB.imgs=sc?[...sc.querySelectorAll("img[data-z]")]:[img];LB.i=Math.max(0,LB.imgs.indexOf(img));showLB();$("lb").classList.add("on");document.body.style.overflow="hidden";$("lbx").focus()}
+function showLB(){const im=LB.imgs[LB.i],n=LB.imgs.length;$("lbi").src=im.dataset.z;$("lbi").alt=im.alt;$("lbp").textContent=im.alt+(n>1?` \u00b7 ${LB.i+1} of ${n}`:"");$("lbl").hidden=n<2||LB.i===0;$("lbr").hidden=n<2||LB.i===n-1}
+function stepLB(d){const j=LB.i+d;if(j<0||j>=LB.imgs.length)return;LB.i=j;showLB()}
+function closeLB(){if(!$("lb").classList.contains("on"))return;$("lb").classList.remove("on");document.body.style.overflow="";if(LB.sc)LB.sc.scrollTo({left:LB.i*LB.sc.clientWidth})}
+$("lbx").onclick=closeLB;$("lb").onclick=e=>{if(e.target.id==="lb")closeLB()};
+$("lbl").onclick=e=>{e.stopPropagation();stepLB(-1)};$("lbr").onclick=e=>{e.stopPropagation();stepLB(1)};
+{let x0=null,y0=0;const lb=$("lb");
+lb.addEventListener("touchstart",e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+lb.addEventListener("touchend",e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)stepLB(dx<0?1:-1)},{passive:true});
+let wt=0;lb.addEventListener("wheel",e=>{e.preventDefault();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;const now=Date.now();if(Math.abs(d)<20||now-wt<350)return;wt=now;stepLB(d>0?1:-1)},{passive:false})}
+{const cs=[...new Set(PIECES.map(p=>p.clay).filter(Boolean))].sort();$("c1").insertAdjacentHTML("beforeend",cs.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")+`<option value="-">Clay not recorded</option>`)}
+{const T={};PIECES.forEach(p=>T[p.ty]=(T[p.ty]||0)+(p.qty||1));$("t1").insertAdjacentHTML("beforeend",Object.entries(T).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<option value="${esc(t)}">${esc(t)} (${n})</option>`).join(""))}
+["s1","o1","c1","t1"].forEach(i=>$(i).addEventListener("input",drawPieces));
+addEventListener("hashchange",route);
+const topBtn=()=>$("totop").classList.toggle("on",!$("v-pieces").hidden&&scrollY>900);
+addEventListener("scroll",topBtn,{passive:true});addEventListener("hashchange",topBtn);
+$("totop").onclick=()=>window.scrollTo({top:Math.max(0,$("v-pieces").getBoundingClientRect().top+scrollY-document.querySelector("nav").offsetHeight-8),behavior:"smooth"});
+const byDate=(L,dir)=>[...L].sort((a,b)=>((a.ts||"9")<(b.ts||"9")?-1:(a.ts||"9")>(b.ts||"9")?1:a.no-b.no)*(dir==="new"?-1:1));
+const safe=k=>k.replace(/[^A-Za-z0-9_-]/g,"_");
+function paint(root){(root||document).querySelectorAll(".rv").forEach(el=>{const r=R[el.dataset.r]||{};
+  const ta=el.querySelector("textarea");if(document.activeElement!==ta)ta.value=r.c||"";
+  if(!db)el.querySelector(".st").textContent="Saving isn't available in this view.";})}
+const pend=new Set();
+// notepad of clay + glaze combinations, kept in the combos collection
+const NP={};let npReady=false;
+const BYK=Object.fromEntries(PIECES.map(p=>["pc-"+p.ph[0],p]));
+let npPk="";
+const pksOf=v=>Array.isArray(v.pks)?v.pks:(v.pk?[v.pk]:[]);
+function paintNP(){const S={};Object.values(NP).forEach(v=>pksOf(v).forEach(k=>{(S[k]=S[k]||new Set).add(v.status||"tbd")}));
+  const lab={tbd:"Notepad: to try",good:"Notepad: good",bad:"Notepad: bad"};
+  const nm={tbd:"to try",good:"good",bad:"bad"};
+  document.querySelectorAll(".npb").forEach(el=>{const set=S[el.dataset.pk];const L=set?["good","tbd","bad"].filter(x=>set.has(x)):[];el.className="npb"+(L.length===1?" "+L[0]:L.length?" mixed":"");el.textContent=L.length===1?lab[L[0]]:L.length?"Notepad: "+L.map(x=>nm[x]).join(", "):""})}
+const ST=[["tbd","To try"],["good","Good"],["bad","Bad"]];
+function drawNotes(){
+  paintNP();drawCombos();
+  if(!npReady){$("npl").innerHTML=`<p class="np-empty">${db?"Loading…":"The notepad can't save in this view."}</p>`;return}
+  const L=Object.entries(NP).map(([id,v])=>({id,...v})).sort((a,b)=>(b.t||0)-(a.t||0));
+  if(!L.length){$("npl").innerHTML=`<p class="np-empty">Nothing here yet.</p>`;return}
+  $("npl").innerHTML=ST.map(([k,name])=>{const G=L.filter(x=>(x.status||"tbd")===k);if(!G.length)return"";
+    return `<div class="np-group"><h3>${name}<span>${G.length}</span></h3><div class="np-list">${G.map(x=>`<div class="np-item" data-id="${esc(x.id)}"><div class="what">${esc(x.glazes||"")}${x.clay?` <span>on ${esc(x.clay)}</span>`:""}${pksOf(x).filter(k=>BYK[k]).map(k=>BYK[k]).sort((a,b)=>a.no-b.no).map(q=>` <button type="button" class="go" data-go="${q.no}">#${q.no}</button>`).join("")}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div>`).join("")}</div></div>`}).join("");
+}
+// combos: glazes layered or mixed on the same spot
+// rewrite "A under B" as "B over A" (top glaze first), zone by zone; keeps prefixes, 2x counts and trailing (parts)
+function toOver(t){
+  if(!t||!/ under | on top of /i.test(t))return t;
+  return t.split(/([,;](?![^(]*\)))/).map(z=>{
+    if(!/ under | on top of /i.test(z))return z;
+    const lead=z.match(/^\s*((inside|outside):\s*)?/i)[0];
+    let body=z.slice(lead.length);
+    const tail=(body.match(/\s*\([^)]*\)\s*$/)||[""])[0];body=body.slice(0,body.length-tail.length);
+    const parts=body.replace(/ on top of /gi," over ").split(/ (over|under) /);
+    let arr=[parts[0]];
+    for(let i=1;i<parts.length;i+=2){if(parts[i]==="over")arr.push(parts[i+1]);else arr.unshift(parts[i+1])}
+    return lead+arr.map(s=>s.trim()).join(" over ")+tail;
+  }).join("");
+}
+function makeComboParser(GLAZES,ALIAS){
+  const canon=s=>{s=s.trim();return ALIAS[s]||s};
+  const isBase=s=>/underglaze|^clear$|^wax$|copper wash|^unglazed$/i.test(s);
+  const UGB="Coloured Underglaze over Black Underglaze";
+  const isGroup=c=>/ over | under | next to /i.test(" "+c+" ");
+  function splitTop(s,re){const out=[];let d=0,last=0;
+    for(let i=0;i<s.length;i++){const ch=s[i];if(ch==="(")d++;else if(ch===")")d--;else if(d===0){const m=s.slice(i).match(re);if(m&&m.index===0){out.push(s.slice(last,i),m[1]||"");i+=m[0].length-1;last=i+1}}}
+    out.push(s.slice(last));return out}
+  function zones(t){const o=[];let d=0,last=0;for(let i=0;i<t.length;i++){const ch=t[i];if(ch==="(")d++;else if(ch===")")d--;else if(d===0&&(ch===","||ch===";")){o.push(t.slice(last,i));last=i+1}}o.push(t.slice(last));return o.map(z=>z.trim()).filter(Boolean)}
+  // returns a list of stacks; a stack is a list of layers (top first); a layer is a sorted list of glazes
+  function parse(s){
+    s=s.trim();
+    while(/^\(.*\)$/.test(s)&&splitTop(s.slice(1,-1),/^$/).length===1&&s.slice(1,-1).split("(").length===s.slice(1,-1).split(")").length)s=s.slice(1,-1).trim();
+    let p=splitTop(s,/^ (next to) /i);
+    if(p.length>1)return p.filter((x,i)=>i%2===0).flatMap(parse);
+    p=splitTop(s,/^ (over|under) /i);
+    if(p.length>1){
+      let seq=[p[0]];for(let i=1;i<p.length;i+=2){if(p[i].toLowerCase()==="over")seq.push(p[i+1]);else seq.unshift(p[i+1])}
+      let stacks=[[]];
+      for(const op of seq){const sub=parse(op);const nx=[];stacks.forEach(a=>sub.forEach(b=>nx.push(a.concat(b))));stacks=nx}
+      return stacks}
+    if(/underglaze/i.test(s))return [[]];
+    const layer=[...new Set(s.split("+").map(canon).filter(g=>g&&!isBase(g)))].sort();
+    return [layer.length?[layer]:[]];
+  }
+  function side(t){
+    const out=[];if(!t||t==="N/A")return out;
+    const flat=t.replace(/\([^)]*\)/g," ").replace(/\s+/g," ");
+    if(/underglaze (over|on top of) black/i.test(flat))out.push({key:UGB,layers:[["Coloured Underglaze"],["Black Underglaze"]]});
+    for(let z of zones(t)){
+      z=z.replace(/^(inside|outside)( and outside)?:\s*/i,"").replace(/\b\d+(-\d+)?x\b/gi,"").replace(/\s+mixed with\s+/gi," + ").replace(/\s+on top of\s+/gi," over ")
+        .replace(/\(([^()]*)\)/g,(m,c)=>isGroup(c)?m:"").replace(/\s+/g," ").trim();
+      if(!/ over | under |\+/i.test(z))continue;
+      for(const st of parse(z)){const layers=st.filter(l=>l.length);if(new Set(layers.flat()).size<2)continue;out.push({key:layers.map(l=>l.join(" + ")).join(" over "),layers})}
+    }
+    const seen=new Set();return out.filter(c=>!seen.has(c.key)&&seen.add(c.key));
+  }
+  return {side,UGB};
+}
+const CP=makeComboParser(GLAZES,ALIAS);
+PIECES.forEach(p=>{const m={};[p.gi,p.go].forEach(t=>CP.side(t).forEach(c=>m[c.key]=c.layers));p.cb=m});
+let CBROWS={};
+const SNAME={tbd:"To try",good:"Good",bad:"Bad"};
+function drawCombos(){
+  const R={};const row=(k,l)=>R[k]||(R[k]={key:k,layers:l,nos:new Set(),st:[]});
+  PIECES.forEach(p=>{for(const k in p.cb)row(k,p.cb[k]).nos.add(p.no)});
+  if(npReady)Object.values(NP).forEach(v=>{CP.side(v.glazes||"").forEach(c=>{const r=row(c.key,c.layers);const s=v.status||"tbd";if(!r.st.some(x=>x.s===s&&x.c===(v.clay||"")))r.st.push({s,c:v.clay||""});pksOf(v).forEach(k=>{if(BYK[k])r.nos.add(BYK[k].no)})})});
+  CBROWS=R;
+  const all=[...new Set(Object.values(R).flatMap(r=>r.layers.flat()))].sort();
+  const sel=$("cbg"),cur=sel.value;
+  sel.innerHTML=`<option value="">All glazes</option>`+all.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  sel.value=all.includes(cur)?cur:"";const G=sel.value;
+  let L=Object.values(R);if(G)L=L.filter(r=>r.layers.flat().includes(G));
+  L.sort((a,b)=>b.nos.size-a.nos.size||a.key.localeCompare(b.key));
+  // partners of the chosen glaze
+  if(G){const P={over:{},under:{},with:{}};
+    L.forEach(r=>{const i=r.layers.findIndex(l=>l.includes(G));r.layers.forEach((l,j)=>l.forEach(h=>{if(h===G)return;const rel=j===i?"with":j>i?"over":"under";const e=P[rel][h]||(P[rel][h]={nos:new Set(),st:new Set()});r.nos.forEach(n=>e.nos.add(n));r.st.forEach(x=>e.st.add(x.s))}))});
+    const line=(lab,o)=>{const E=Object.entries(o);if(!E.length)return"";E.sort((a,b)=>b[1].nos.size-a[1].nos.size||a[0].localeCompare(b[0]));
+      return `<p><b>${lab}</b>${E.map(([h,e])=>`<button type="button" data-pg="${esc(h)}">${esc(h)}</button> <span class="m">(${e.nos.size?e.nos.size+(e.nos.size>1?" pieces":" piece"):[...e.st].map(s=>SNAME[s].toLowerCase()).join(", ")})</span>`).join(", ")}</p>`};
+    const body=line("On top of",P.over)+line("Underneath",P.under)+line("With, order not written",P.with);
+    $("cbp").innerHTML=`<div class="cbpart"><h3>${esc(G)}</h3>${body||'<p class="m">No combinations yet.</p>'}</div>`;
+  }else $("cbp").innerHTML="";
+  const card=r=>{const n=r.nos.size;const ps=PIECES.filter(p=>r.nos.has(p.no));const cl=[...new Set(ps.map(p=>p.clay).filter(Boolean))].sort();
+    const bd=r.st.sort((a,b)=>"good tbd bad".indexOf(a.s)-"good tbd bad".indexOf(b.s)).map(x=>`<span class="npb ${x.s}">${SNAME[x.s]}${x.c?" on "+esc(x.c):""}</span>`).join("");
+    return `<div class="cb"><button type="button" class="cbk" data-cb="${esc(r.key)}"${n?"":" disabled"}>${esc(r.key)}</button><div class="cbm">${n?`${n} ${n>1?"pieces":"piece"}`:"Not on a piece yet"}${cl.length?" · "+cl.map(esc).join(", "):""}</div>${bd?`<div class="cbs">${bd}</div>`:""}</div>`};
+  const on=L.filter(r=>r.nos.size),off=L.filter(r=>!r.nos.size);
+  $("cbl").innerHTML=(on.length?on.map(card).join(""):'<p class="meta">No combos on pieces yet.</p>')+(off.length?`<h3 class="cbh2">Only in the notepad</h3>`+off.map(card).join(""):"");
+}
+$("cbg").addEventListener("change",drawCombos);
+drawPieces();drawGlazes();drawNotes();route();
+for(const k in NOTEPAD)NP[k]=NOTEPAD[k];npReady=true;drawNotes();
+}
+
+</script>
+</body>
+</html>
